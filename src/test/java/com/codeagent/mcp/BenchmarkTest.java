@@ -49,8 +49,17 @@ class BenchmarkTest {
     void 정답의_취약점과_함정이_모두_위험_지점으로_나오고_다른_것은_없다(String app) throws Exception {
         load(app);
         List<String> answer = new ArrayList<>();
-        expected.path("vulnerabilities").forEach(i -> answer.add(key(i)));
-        expected.path("safe").forEach(i -> answer.add(key(i)));
+        // 위험 지점이 없는 항목(숨은 인증 우회처럼 규칙으로 잡지 않는 것)은 빼고 비교한다
+        expected.path("vulnerabilities").forEach(i -> {
+            if (i.has("sinkLine")) {
+                answer.add(key(i));
+            }
+        });
+        expected.path("safe").forEach(i -> {
+            if (i.has("sinkLine")) {
+                answer.add(key(i));
+            }
+        });
 
         List<String> sinks = new ArrayList<>();
         for (String line : call("list_sinks", Map.of("repo", app)).split("\n")) {
