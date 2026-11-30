@@ -27,6 +27,11 @@ final class Prompts {
                 %s
                 이어서 list_sink_paths 로 진입점 → 위험 지점 경로를 보고, 위험도가 높은 분류(COMMAND, CODE_INJECTION, DESERIALIZATION, SQL 등)부터, 그다음 XXE·IDOR(소유자 확인 누락 후보)·PATH·SSRF·XSS, 마지막으로 WEAK_CRYPTO·WEAK_RANDOM 순으로 최대 %s개를 고릅니다.
                 list_sinks 에서 [프론트엔드]로 표시된 JS/TS 위험 지점은 진입점 경로가 없으니 파일별 항목으로 넣고, 값의 출처(URL·postMessage·다른 사용자가 쓴 API 응답)와 정리 여부(DOMPurify)를 봅니다.
+                list_sinks(category=LISTENER), list_sinks(category=BACKDOOR) 로 웹 프레임워크 밖에서 여는 포트·원격 디버거·리버스 셸 흔적([네트워크])도 봅니다.
+                리스너마다 누가 닿을 수 있는지(0.0.0.0·외부 노출), 상대를 확인하는지, 무엇을 할 수 있는지 볼 항목 하나, BACKDOOR 는 항상 항목으로 넣습니다.
+                규칙에 안 걸리는 뒷문도 찾습니다: 특정 헤더·쿼리 값·쿠키·사용자 이름·IP·환경 변수일 때 인증·권한 검사를 건너뛰는 조건, 진짜 검사 앞에서
+                비교하는 하드코딩한 마스터 비밀번호·토큰, 조건부로 등록하거나 프런트엔드·문서 어디서도 안 쓰는 라우트(grep_code 로 req.headers[, process.env,
+                bypass, debug, backdoor, master 같은 말을 찾음).
                 경로로 드러나지 않는 운영용 엔드포인트도 항목으로 넣습니다: 인증 없이 열린 지표(/metrics, prom-client, health·info 밖의 /actuator/*),
                 로그·설정·환경 변수 조회, 디렉터리 목록(serveIndex, autoindex), 정적 파일로 내주는 백업·키·.git 폴더, 디버그·API 문서(/debug/pprof, /swagger, /h2-console,
                 Django DEBUG=True, Flask debug=True). list_entry_points(/metrics, /logs, <static> 처리기)와 grep_code 로 찾고, 앞에서 인증을 요구하는지 봅니다
@@ -67,6 +72,9 @@ final class Prompts {
                   서버가 낸 일회용 challenge·origin·RP ID·사용자를 확인하고 검증이 성공했을 때만 세션을 줘야 합니다. 결과를 계산만 하고 보지 않는 곳,
                   실패를 로그만 남기거나 catch 한 뒤 토큰 발급으로 넘어가는 곳, 클라이언트가 준 값을 믿는 곳을 찾습니다. OTP 는 건너뛸 수 있는 단계와
                   시도 횟수 제한을, OAuth 콜백은 state 확인과 검증된 신원으로 계정을 찾는지를 봅니다. 깨진 단계마다 발견 하나로 기록합니다(CWE-287/347/639).
+                - LISTENER 는 제품에 필요한 리스너면 그 자체로 발견이 아니고, 닿는 누구나 명령 실행·데이터 읽기·인증 우회를 할 수 있거나 디버거·inspector 가
+                  localhost 밖으로 열려 있을 때 기록합니다(CWE-912/489). 어디에 바인딩하는지, 설정으로 켜고 끄는지 봅니다. BACKDOOR(리버스 셸, 셸에 이은 소켓)는
+                  어디로 접속하고 무엇이 띄우는지 적고, 숨은 인증 우회는 검사를 건너뛰게 하는 비교 위치에 CWE-912 로 기록합니다(CWE-506).
                 - OPEN_REDIRECT 는 이동할 주소를 무엇으로 확인하는지 봅니다. includes·indexOf 같은 부분 일치, 끝에 / 가 없는 startsWith, 앞뒤를 고정하지 않은 정규식은
                   우회됩니다(https://trusted.com.evil.net, https://evil.net/?x=https://trusted.com). 같은 출처 경로는 / 로 시작하고 // 나 /\\ 로 시작하지 않아야 합니다.
                   허용 목록이 있으면 항목도 읽고, 코드·프론트엔드가 실제로 링크하는 주소와 비교합니다. 그려지지 않는 화면(@if (false), *ngIf="false", v-if="false",
