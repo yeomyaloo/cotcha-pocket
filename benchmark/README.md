@@ -47,6 +47,9 @@ The results in this section are for the first 12 vulnerabilities and 9 traps; th
 **Rerun on the fixed app (lodash 4.17.4):** three new blind runs under the same instructions. Recall 100%, 100%, 100%. Precision 100%. Trap false positives 0/9 in every run. All 12 findings in each run were confirmed, and prototype pollution is now confirmed as high instead of left uncertain. The same outcome for 21/21 items, mean Jaccard 1.00 (also with `--confirmed-only`).
 
 
+
+**Listener and backdoor items (plugin 0.27.0, cotcha-trail 0.26.0):** three blind runs on the app with the three new vulnerabilities and the localhost metrics trap, each ~5 minutes and ~115k tokens. Recall 100%, 100%, 100%. Precision 100%. Trap false positives 0/10 in every run; all three looked at the metrics listener and left it out because it binds to 127.0.0.1 and shows only counters. Every run found the support-header bypass, which has no sink and is found only by reading the middleware. Verification followed the tiered rule: each run verified all 15 itself, then one verifier subagent re-checked the 9–10 critical/high findings (all confirmed; SSRF lowered to medium in two runs because the fetched body is never returned). The same outcome for 25/25 items, mean Jaccard 1.00. One run tried to grep the plugin's own source, which the rules forbid; the permission check blocked it before it read anything.
+
 ## Results: go-shop (blind)
 
 Three blind runs (plugin 0.22.0, cotcha-trail 0.19.0), same instructions as node-shop. Recall 100%, 100%, 100%. Precision 100%. Trap false positives 0/8 in every run. All 11 findings confirmed in each run, the same outcome for 19/19 items, mean Jaccard 1.00. Every run followed the search query through the `Store` interface into the SQL string and judged the payment-status request safe because its host comes from config and the id is escaped. Two runs lowered the `template.HTML` XSS to low because the route needs a Bearer header, which a browser following a link does not send.
@@ -243,6 +246,8 @@ python benchmark/score.py benchmark/shop-app.expected.json report-*.sarif --conf
 **고친 앱으로 다시 돌린 결과 (lodash 4.17.4):** 같은 지시로 블라인드 3번을 새로 돌렸다. 재현율 100%, 100%, 100%. 정밀도 100%. 함정 오탐은 매번 0/9. 실행마다 발견 12개를 모두 확정했고, 프로토타입 오염도 이제 불확실이 아니라 높음으로 확정한다. 21개 항목 모두 세 번 같은 결론, 평균 자카드 1.00(`--confirmed-only` 로도 같다).
 
 이 절의 결과는 처음 취약점 12개·함정 9개 기준이다. 리스너·뒷문 항목은 나중에 넣었다(cotcha-trail 0.26.0).
+
+**리스너·뒷문 항목 (플러그인 0.27.0, cotcha-trail 0.26.0):** 새 취약점 세 개와 localhost 지표 함정을 넣은 앱으로 블라인드 3번, 실행마다 약 5분·11.5만 토큰. 재현율 100%, 100%, 100%. 정밀도 100%. 함정 오탐은 매번 0/10 이었고, 세 실행 모두 지표 리스너를 살펴본 뒤 127.0.0.1 에만 묶이고 숫자만 돌려준다며 뺐다. 위험 지점이 없어 미들웨어를 읽어야만 보이는 지원 헤더 우회도 매번 찾았다. 검증은 나눈 규칙대로 했다: 15개를 직접 검증한 뒤 critical·high 9~10개만 검증 서브에이전트 하나가 다시 봤다(모두 확정, 두 실행에서 가져온 응답을 돌려주지 않는 SSRF 를 medium 으로 낮춤). 25/25 항목이 같은 결론, 평균 자카드 1.00. 한 실행이 규칙에 어긋나게 플러그인 소스를 grep 하려 했지만 권한 검사가 읽기 전에 막았다.
 
 ## 결과: go-shop (블라인드)
 
