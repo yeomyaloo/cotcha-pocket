@@ -29,6 +29,9 @@ final class Prompts {
                 list_sinks 에서 [프론트엔드]로 표시된 JS/TS 위험 지점은 진입점 경로가 없으니 파일별 항목으로 넣고, 값의 출처(URL·postMessage·다른 사용자가 쓴 API 응답)와 정리 여부(DOMPurify)를 봅니다.
                 list_sinks(category=LISTENER), list_sinks(category=BACKDOOR) 로 웹 프레임워크 밖에서 여는 포트·원격 디버거·리버스 셸 흔적([네트워크])도 봅니다.
                 리스너마다 누가 닿을 수 있는지(0.0.0.0·외부 노출), 상대를 확인하는지, 무엇을 할 수 있는지 볼 항목 하나, BACKDOOR 는 항상 항목으로 넣습니다.
+                list_sinks(category=EXPOSED_PORT) 는 배포 설정이 모두에게 연 포트입니다(127.0.0.1 없이 내놓은 compose 의 DB·캐시·Docker API·SSH·디버거 포트,
+                Dockerfile 의 디버거 포트 EXPOSE, 0.0.0.0/0 에 여는 Terraform 규칙). 그 파일이 운영용인지 로컬 개발용인지, 뒤의 서비스가 비밀번호를 요구하는지
+                (Redis·Mongo·Elasticsearch 는 기본으로 안 함) 보고 CWE-1327(compose)·CWE-284(방화벽)·CWE-489(디버거)로 기록합니다.
                 규칙에 안 걸리는 뒷문도 찾습니다: 특정 헤더·쿼리 값·쿠키·사용자 이름·IP·환경 변수일 때 인증·권한 검사를 건너뛰는 조건, 진짜 검사 앞에서
                 비교하는 하드코딩한 마스터 비밀번호·토큰, 조건부로 등록하거나 프런트엔드·문서 어디서도 안 쓰는 라우트(grep_code 로 req.headers[, process.env,
                 bypass, debug, backdoor, master 같은 말을 찾음).

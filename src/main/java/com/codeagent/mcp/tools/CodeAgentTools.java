@@ -209,7 +209,8 @@ public class CodeAgentTools {
                         + "XmlUrlResolver 를 켠 XmlDocument → XXE, 요청 값을 Redirect → OPEN_REDIRECT (LocalRedirect 는 안전), Content(x, \"text/html\") → XSS). "
                         + "프론트엔드(JS/TS/Vue/HTML) 코드의 위험 지점([프론트엔드]: XSS, CODE_INJECTION, OPEN_REDIRECT, TOKEN_STORAGE, "
                         + "POSTMESSAGE, HARDCODED_SECRET)은 HTTP 진입점 경로가 없으므로 list_sink_paths 에 나오지 않는다. "
-                        + "[네트워크] 는 모든 언어에서 웹 프레임워크 밖에 여는 소켓·원격 디버거(LISTENER)와 리버스 셸 흔적(BACKDOOR)이다. 역시 진입점 경로가 없다. "
+                        + "[네트워크] 는 모든 언어에서 웹 프레임워크 밖에 여는 소켓·원격 디버거(LISTENER), 리버스 셸 흔적(BACKDOOR), "
+                        + "Dockerfile·docker-compose·Terraform 이 밖에 연 DB·캐시·SSH·디버거 포트(EXPOSED_PORT)다. 역시 진입점 경로가 없다. "
                         + "진입점에서 닿지 않는 위험 지점도 포함한다.",
                 schema(props("repo", REPO, "category", string("분류로 거르기 (예: SQL)")), List.of("repo")),
                 true, false, args -> {
