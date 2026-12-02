@@ -141,13 +141,13 @@ The only change: read passkey (WebAuthn), OTP and OAuth handlers to the end (cre
 | | Run 1 | Run 2 | Run 3 |
 |---|---|---|---|
 | Confirmed findings | 64 (1 rejected) | 64 | 66 |
-| Code items found (18) | 17 | 17 | 18 |
+| Code items found (18) | 18 | 17 | 18 |
 | Hidden-route items (4) | 0 | 0 | 0 |
-| Recall (22 items) | 77% | 77% | 82% |
+| Recall (22 items) | 82% | 77% | 82% |
 
 - Both passkey flaws were found in every run (1 of 3 in the fourth round). Run 1 also checked and rejected an origin taken from `X-Forwarded-Host`, since the authenticator only signs for the real origin.
-- Misses: admin registration in run 1 (reported one line off, at the Product entry of the generated-model list), chatbot coupon in run 2. Run 3 found every code item.
-- Consistency 91% (20 of 22 items), mean Jaccard 0.93.
+- Miss: the chatbot coupon in run 2. Runs 1 and 3 found every code item. (First scored as 77% for run 1: the key did not yet accept `server.ts:523`, the User entry of the generated-model list, for admin registration.)
+- Consistency 95% (21 of 22 items), mean Jaccard 0.96.
 
 Across the rounds (same key, same instructions; each round changed one piece of guidance):
 
@@ -156,7 +156,7 @@ Across the rounds (same key, same instructions; each round changed one piece of 
 | 2 | 0.25.3 | 65% (59–68%) | 82% |
 | 3 | 0.25.4 | 70% (64–77%) | 82% |
 | 4 | 0.25.5 | 74% (68–82%) | 86% |
-| 5 | 0.25.6 | 79% (77–82%) | 91% |
+| 5 | 0.25.6 | 80% (77–82%) | 95% |
 
 The 4 hidden frontend routes are never reported, so 82% (18 of 22) is the ceiling for the code items.
 
@@ -196,6 +196,29 @@ Plugin 0.26.0 asks for verifier subagents that did not investigate, records `ver
 - Run 3 folded the stale redirect allow-list entries into the `includes()` finding instead of recording them separately, so that item counts as missed.
 - Cost: about 18 times the wall time of round 6 (~10–11 min); the token count reported for each run covers only its top-level agent, not the subagents. Independent verification is worth it when the findings must be trusted, but it is not free.
 - Consistency 95% (21 of 22 items), mean Jaccard 0.96.
+
+### Eighth round (plugin 0.28.0, tiered verification, listeners and exposed ports)
+
+Since round 7: independent verification only for findings still critical/high or uncertain after the auditor's own pass (one or two verifier sub-agents), sub-agents for investigation only on large repositories, and the new `LISTENER`/`BACKDOOR`/`EXPOSED_PORT` checks (Juice Shop has none of them, and all three lists came back empty). Same instructions as round 7.
+
+| | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Findings recorded | 74 | 75 | 74 |
+| Confirmed / rejected / uncertain | 72 / 1 / 1 | 73 / 0 / 2 | 71 / 1 / 2 |
+| Verdicts: independent / self | 21 / 53 | 28 / 47 | 24 / 50 |
+| Code items found (18) | 18 | 18 | 18 |
+| Recall (22 items) | 82% | 82% | 82% |
+| Wall time | ~17 min | ~16 min | ~20 min (resumed once) |
+
+- Every run found every code item in the key; consistency 100% (22/22), mean Jaccard 1.00 — the same as round 6, with a quarter of the findings re-checked by an independent verifier.
+- Compared with round 7 (every verdict independent, ~3 hours per run), each run took 16–20 minutes. The independent verifiers again changed severities more than verdicts: library-dependent JWT checks became uncertain, a passkey origin taken from `X-Forwarded-Host` and a default `cors()` were rejected.
+- Run 3's first pass was cut off by a safety classifier while writing verdicts; it was resumed with instructions to keep verdict text to plain descriptions, and finished.
+- The key now also accepts `server.ts:523` and the whole `role` attribute of the user model for admin registration; re-scoring changed round 5 from 79% to 80%.
+
+| Round | Plugin | Recall (mean, min–max) | Consistency | Minutes per run |
+|---|---|---|---|---|
+| 7 | 0.26.0 | 80% (77–82%) | 95% | ~190 |
+| 8 | 0.28.0 | 82% (82–82%) | 100% | ~16–20 |
 
 ---
 
@@ -340,13 +363,13 @@ node-shop 과 같은 지시로 블라인드 3번을 돌렸다(플러그인 0.22.
 | | 1번 | 2번 | 3번 |
 |---|---|---|---|
 | 확정 발견 | 64 (기각 1) | 64 | 66 |
-| 코드 항목 찾음 (18개) | 17 | 17 | 18 |
+| 코드 항목 찾음 (18개) | 18 | 17 | 18 |
 | 숨긴 라우트 항목 (4개) | 0 | 0 | 0 |
-| 재현율 (22개) | 77% | 77% | 82% |
+| 재현율 (22개) | 82% | 77% | 82% |
 
 - passkey 문제 두 개를 세 번 모두 찾았다(4회차 1/3). 1번은 `X-Forwarded-Host` 로 만든 origin 도 살펴봤지만, 인증기가 실제 origin 에만 서명하므로 기각했다.
-- 놓친 것: 1번의 관리자 가입(자동 생성 모델 목록의 Product 줄로 한 줄 어긋나게 보고), 2번의 챗봇 쿠폰. 3번은 코드 항목을 모두 찾았다.
-- 일관성 91%(22개 중 20개), 평균 자카드 0.93.
+- 놓친 것: 2번의 챗봇 쿠폰. 1·3번은 코드 항목을 모두 찾았다. (처음엔 1번을 77% 로 채점했는데, 정답이 관리자 가입 위치로 자동 생성 모델 목록의 User 줄 `server.ts:523` 을 아직 받지 않아서였다.)
+- 일관성 95%(22개 중 21개), 평균 자카드 0.96.
 
 회차별(같은 정답·같은 지시, 회차마다 지침 하나만 바꿈):
 
@@ -355,7 +378,7 @@ node-shop 과 같은 지시로 블라인드 3번을 돌렸다(플러그인 0.22.
 | 2 | 0.25.3 | 65% (59~68%) | 82% |
 | 3 | 0.25.4 | 70% (64~77%) | 82% |
 | 4 | 0.25.5 | 74% (68~82%) | 86% |
-| 5 | 0.25.6 | 79% (77~82%) | 91% |
+| 5 | 0.25.6 | 80% (77~82%) | 95% |
 
 숨긴 프런트 라우트 4개는 보고되지 않으므로 코드 항목만으로는 82%(22개 중 18개)가 상한이다.
 
@@ -395,3 +418,26 @@ node-shop 과 같은 지시로 블라인드 3번을 돌렸다(플러그인 0.22.
 - 3번은 리다이렉트 허용 목록의 옛 항목을 `includes()` 발견에 합쳐 적어서 그 항목은 놓친 것으로 센다.
 - 비용: 6회차(약 10~11분)의 약 18배 시간. 실행마다 보고된 토큰은 맨 위 에이전트 것만이고 서브에이전트 몫은 빠져 있다. 발견을 믿고 써야 할 때는 독립 검증이 값어치가 있지만 공짜는 아니다.
 - 일관성 95%(22개 중 21개), 평균 자카드 0.96.
+
+### 8회차 (플러그인 0.28.0, 나눈 검증, 리스너·포트 노출)
+
+7회차 이후 바뀐 것: 직접 검증한 뒤에도 critical·high 이거나 판단 불가인 발견만 검증 서브에이전트 한두 개가 다시 보고, 조사는 큰 저장소에서만 서브에이전트로 나눈다. 새 `LISTENER`·`BACKDOOR`·`EXPOSED_PORT` 검사도 들어갔다(Juice Shop 에는 해당 사항이 없어 세 목록 모두 비었다). 지시는 7회차와 같다.
+
+| | 1번 | 2번 | 3번 |
+|---|---|---|---|
+| 기록한 발견 | 74 | 75 | 74 |
+| 확정 / 기각 / 판단 불가 | 72 / 1 / 1 | 73 / 0 / 2 | 71 / 1 / 2 |
+| 판정: 독립 / 자체 | 21 / 53 | 28 / 47 | 24 / 50 |
+| 코드 항목 찾음 (18개) | 18 | 18 | 18 |
+| 재현율 (22개) | 82% | 82% | 82% |
+| 걸린 시간 | 약 17분 | 약 16분 | 약 20분 (한 번 이어서 함) |
+
+- 세 번 모두 정답의 코드 항목을 다 찾았다. 일관성 100%(22/22), 평균 자카드 1.00 으로 6회차와 같고, 발견의 4분의 1쯤은 독립 검증을 거쳤다.
+- 7회차(모든 판정 독립, 실행마다 약 3시간)와 견줘 실행마다 16~20분이 걸렸다. 독립 검증은 이번에도 판정보다 심각도를 더 많이 바꿨다: 라이브러리에 달린 JWT 검사는 판단 불가로, `X-Forwarded-Host` 로 만든 passkey origin 과 기본 `cors()` 는 기각했다.
+- 3번은 첫 실행이 판정을 쓰다 안전 분류기에 끊겼고, 판정 문구를 평이한 설명으로만 쓰라고 해서 이어서 마쳤다.
+- 정답이 관리자 가입 위치로 `server.ts:523` 과 사용자 모델의 `role` 속성 전체도 받게 했다. 다시 채점하니 5회차가 79% 에서 80% 가 됐다.
+
+| 회차 | 플러그인 | 재현율 (평균, 최저~최고) | 일관성 | 실행당 시간 |
+|---|---|---|---|---|
+| 7 | 0.26.0 | 80% (77~82%) | 95% | 약 190분 |
+| 8 | 0.28.0 | 82% (82~82%) | 100% | 약 16~20분 |
