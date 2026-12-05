@@ -5,7 +5,7 @@ An evaluation harness that measures how well an audit with this plugin finds vul
 | File | What it is |
 |---|---|
 | `shop-app/` | A small Spring + React shop with **11 real vulnerabilities** and **10 safe look-alikes** (traps): each vulnerable spot has a safe twin of the same category. There are no hint comments in the code. |
-| `node-shop/` | A Node.js (Express) shop API with **15 real vulnerabilities** and **10 safe look-alikes**, including Node-specific ones (NoSQL operator injection, prototype pollution, `node-serialize`) and three outside the web framework: an unauthenticated TCP support console, an outbound job that hands a shell to its server, and a fixed support header that skips login (no sink; found only by reading the code). The trap is a metrics listener bound to localhost. No hint comments either. |
+| `node-shop/` | A Node.js (Express) shop API with **19 real vulnerabilities** and **13 safe look-alikes**, including Node-specific ones (NoSQL operator injection, prototype pollution, `node-serialize`) and three outside the web framework: an unauthenticated TCP support console, an outbound job that hands a shell to its server, and a fixed support header that skips login (no sink; found only by reading the code). The trap is a metrics listener bound to localhost. Its deployment config adds four more: a remote debugger enabled in the Dockerfile and published by docker-compose, a password-less Redis published on every interface, and SSH open to `0.0.0.0/0` in Terraform; the traps there are a MySQL port bound to `127.0.0.1`, public HTTPS, and a database rule limited to the VPC. No hint comments either. |
 | `node-shop.expected.json` | Its answer key, in the same format and also outside the app folder. |
 | `go-shop/` | A Go (gin + database/sql) shop API with **11 real vulnerabilities** and **8 safe look-alikes**, including Go-specific ones (`template.HTML`, template injection, `InsecureSkipVerify`, interface calls into the store). |
 | `go-shop.expected.json` | Its answer key. |
@@ -229,7 +229,7 @@ Since round 7: independent verification only for findings still critical/high or
 | 파일 | 내용 |
 |---|---|
 | `shop-app/` | 작은 Spring + React 쇼핑몰. **진짜 취약점 11개**와 비슷하게 생겼지만 **안전한 코드 10개**(함정)를 섞었다. 취약한 곳마다 같은 분류의 안전한 짝이 있다. 코드에 힌트 주석은 없다. |
-| `node-shop/` | Node.js(Express) 쇼핑몰 API. **진짜 취약점 15개**와 **안전한 함정 10개**. Node 에만 있는 것(NoSQL 연산자 주입, 프로토타입 오염, `node-serialize`)과 웹 프레임워크 밖의 것 세 개(인증 없는 TCP 지원 콘솔, 밖으로 연결한 서버에 셸을 넘기는 작업, 로그인을 건너뛰는 고정 지원 헤더. 마지막은 위험 지점이 없어 코드를 읽어야만 찾는다)가 들어 있다. 함정은 localhost 에만 묶인 지표 리스너. 힌트 주석은 없다. |
+| `node-shop/` | Node.js(Express) 쇼핑몰 API. **진짜 취약점 19개**와 **안전한 함정 13개**. Node 에만 있는 것(NoSQL 연산자 주입, 프로토타입 오염, `node-serialize`)과 웹 프레임워크 밖의 것 세 개(인증 없는 TCP 지원 콘솔, 밖으로 연결한 서버에 셸을 넘기는 작업, 로그인을 건너뛰는 고정 지원 헤더. 마지막은 위험 지점이 없어 코드를 읽어야만 찾는다)가 들어 있다. 함정은 localhost 에만 묶인 지표 리스너. 배포 설정에 네 개가 더 있다: Dockerfile 에서 켜고 docker-compose 가 내놓는 원격 디버거, 모든 인터페이스로 내놓은 비밀번호 없는 Redis, Terraform 에서 `0.0.0.0/0` 에 연 SSH. 거기 함정은 `127.0.0.1` 에 묶은 MySQL 포트, 공개 HTTPS, VPC 에만 연 DB 규칙이다. 힌트 주석은 없다. |
 | `node-shop.expected.json` | 그 정답 파일. 형식이 같고 역시 앱 폴더 밖에 둔다. |
 | `go-shop/` | Go(gin + database/sql) 쇼핑몰 API. **진짜 취약점 11개**와 **안전한 함정 8개**, Go 에만 있는 것(`template.HTML`, 템플릿 주입, `InsecureSkipVerify`, 저장소 인터페이스 호출)도 들어 있다. |
 | `go-shop.expected.json` | 그 정답 파일. |
