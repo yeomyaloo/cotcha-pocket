@@ -151,7 +151,7 @@ Tool arguments are checked against each tool's schema before it runs. An unknown
 
 | Tool | What it does | Read-only |
 |---|---|---|
-| `load_repository` | Load a folder path or a public Git https URL (shallow clone) and build the code graph. Languages are detected by file extension (Java/Spring, Kotlin, Python FastAPI/Flask/Django, Node.js backends when `package.json` depends on express/koa/fastify/NestJS/Next.js, Go, PHP, Ruby, C#, frontend JS/TS) | |
+| `load_repository` | Load a folder path or a public Git https URL (shallow clone) and build the code graph. Languages are detected by file extension (Java/Spring, Kotlin, Python FastAPI/Flask/Django, Node.js backends when `package.json` depends on express/koa/fastify/NestJS/Next.js, Go, PHP, Ruby, C#, frontend JS/TS). `sub_path` scopes a monorepo to one subfolder (code graph and file reads use that subtree; dependency scan still uses the whole repo) | |
 | `list_repositories` | Loaded repositories | ✅ |
 | `list_sink_paths` | Entry point → sink call paths (shortest per pair; riskiest categories first, then shortest) | ✅ |
 | `list_entry_points` | HTTP entry points: Spring MVC, FastAPI routes (with router prefixes and `Depends(...)` dependencies), Flask/Django, Node.js (Express/Koa/Fastify mounts, NestJS, Next.js), Go (net/http, gin, echo, chi, gorilla/mux, fiber groups and mounts), PHP (Laravel, Symfony, Slim, CodeIgniter, plain scripts), Ruby (Rails routes, Sinatra), C# (ASP.NET Core controllers, Minimal APIs) with auth hints | ✅ |
@@ -382,7 +382,7 @@ C:/work/my-api 폴더에서 SQL 인젝션만 찾아줘
 
 | 도구 | 하는 일 | 읽기 전용 |
 |---|---|---|
-| `load_repository` | 폴더 경로 또는 공개 Git https 주소(얕은 클론)로 저장소를 불러와 코드 그래프를 만든다. 언어는 확장자로 판별한다(Java/Spring, Kotlin, Python FastAPI·Flask·Django, `package.json` 이 express·koa·fastify·NestJS·Next.js 에 의존하면 Node.js 백엔드, Go, PHP, Ruby, C#, 프론트엔드 JS/TS) | |
+| `load_repository` | 폴더 경로 또는 공개 Git https 주소(얕은 클론)로 저장소를 불러와 코드 그래프를 만든다. 언어는 확장자로 판별한다(Java/Spring, Kotlin, Python FastAPI·Flask·Django, `package.json` 이 express·koa·fastify·NestJS·Next.js 에 의존하면 Node.js 백엔드, Go, PHP, Ruby, C#, 프론트엔드 JS/TS). `sub_path` 로 모노레포의 하위 폴더만 본다(코드 그래프·파일 읽기는 그 하위트리, 라이브러리 검사는 저장소 전체) | |
 | `list_repositories` | 불러온 저장소 목록 | ✅ |
 | `list_sink_paths` | 진입점 → 위험 지점 호출 경로 (쌍마다 가장 짧은 경로, 위험한 분류부터, 같은 분류면 짧은 순) | ✅ |
 | `list_entry_points` | HTTP 진입점: Spring MVC, FastAPI 라우트(라우터 prefix, `Depends(...)` 의존 함수 포함), Flask·Django, Node.js(Express·Koa·Fastify 마운트, NestJS, Next.js), Go(net/http·gin·echo·chi·gorilla/mux·fiber 그룹·마운트), PHP(Laravel·Symfony·Slim·CodeIgniter·순수 스크립트), Ruby(Rails 라우트·Sinatra), C#(ASP.NET Core 컨트롤러·Minimal API)와 인증 단서 | ✅ |

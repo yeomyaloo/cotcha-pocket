@@ -38,25 +38,28 @@ public class RepositoryRegistry {
     }
 
     /** 로컬 폴더를 불러온다. 같은 이름이 있으면 다시 파싱해서 바꾼다 */
-    public synchronized LoadedRepository loadLocal(String path, String name) {
+    public synchronized LoadedRepository loadLocal(String path, String name, String subPath) {
         Path root = Path.of(path).toAbsolutePath().normalize();
         if (!Files.isDirectory(root)) {
             throw new ToolException("폴더가 아님: " + root);
         }
+        String sub = normalizeSubPath(subPath);
+        Path analyzed = resolveAnalyzed(root, sub);
         String id = idFor(name != null ? name : root.getFileName().toString());
         // 폴더에 .git 이 있으면 HEAD 커밋을 기록한다 (발견·라이브러리 검사에 어느 커밋이었는지 남김)
         String commit = GitRevision.head(root).orElse(null);
-        return put(new LoadedRepository(id, root, null, null, commit, CodeGraph.build(root), OffsetDateTime.now()));
+        return put(new LoadedRepository(id, root, sub, null, null, commit, CodeGraph.build(analyzed), OffsetDateTime.now()));
     }
 
     /** 공개 Git 저장소를 얕게 클론해서 불러온다. 이미 받은 저장소면 최신 커밋으로 다시 받는다 */
-    public synchronized LoadedRepository loadGit(String gitUrl, String branch, String name) {
+    public synchronized LoadedRepository loadGit(String gitUrl, String branch, String name, String subPath) {
         String url;
         try {
             url = gitUrlPolicy.validate(gitUrl);
         } catch (IllegalArgumentException e) {
             throw new ToolException(e.getMessage());
         }
+        String sub = normalizeSubPath(subPath);
         String id = idFor(name != null ? name : GitUrlPolicy.repoName(url));
         Path target = workspace.repos().resolve(id);
         GitCloner.deleteQuietly(target);
@@ -71,8 +74,33 @@ public class RepositoryRegistry {
         } catch (IllegalArgumentException e) {
             throw new ToolException(e.getMessage());
         }
-        return put(new LoadedRepository(id, target, url, clone.branch(), clone.commitSha(), CodeGraph.build(target),
+        Path analyzed = resolveAnalyzed(target, sub);
+        return put(new LoadedRepository(id, target, sub, url, clone.branch(), clone.commitSha(), CodeGraph.build(analyzed),
                 OffsetDateTime.now()));
+    }
+
+    /** subPath 를 정리한다: 비어 있으면 null, 역슬래시는 슬래시로 */
+    static String normalizeSubPath(String subPath) {
+        if (subPath == null) {
+            return null;
+        }
+        String s = subPath.strip().replace('\\', '/').replaceAll("^/+|/+$", "");
+        return s.isEmpty() ? null : s;
+    }
+
+    /** 저장소 안의 subPath 하위트리를 확인한다. 저장소 밖(../)이나 없는 폴더면 막는다 */
+    static Path resolveAnalyzed(Path root, String subPath) {
+        if (subPath == null) {
+            return root;
+        }
+        Path resolved = root.resolve(subPath).normalize();
+        if (!resolved.startsWith(root)) {
+            throw new ToolException("subPath 가 저장소 밖을 가리킴: " + subPath);
+        }
+        if (!Files.isDirectory(resolved)) {
+            throw new ToolException("subPath 폴더가 없음: " + subPath);
+        }
+        return resolved;
     }
 
     public synchronized LoadedRepository get(String id) {

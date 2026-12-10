@@ -46,6 +46,36 @@ class CodeAgentToolsTest {
     }
 
     @Test
+    void sub_path_를_주면_그_하위트리만_읽고_검색한다() throws Exception {
+        Path repo = home.resolve("mono");
+        Files.createDirectories(repo.resolve("services/api"));
+        Files.createDirectories(repo.resolve("services/web"));
+        Files.writeString(repo.resolve("services/api/Api.java"), "class Api { String marker = \"API_HERE\"; }\n");
+        Files.writeString(repo.resolve("services/web/Web.java"), "class Web { String marker = \"WEB_HERE\"; }\n");
+
+        String loaded = call("load_repository", Map.of("path", repo.toString(), "name", "mono", "sub_path", "services/api"));
+        assertThat(loaded).contains("[services/api]");
+
+        // 하위트리 뿌리 기준 경로로 읽힌다
+        assertThat(call("read_file", Map.of("repo", "mono", "path", "Api.java"))).contains("API_HERE");
+        // 하위트리 밖(web)은 검색에 잡히지 않는다
+        assertThat(call("grep_code", Map.of("repo", "mono", "pattern", "WEB_HERE", "file_glob", "**.java")))
+                .doesNotContain("WEB_HERE");
+    }
+
+    @Test
+    void sub_path_가_저장소_밖을_가리키면_막는다() {
+        assertThatThrownBy(() -> call("load_repository", Map.of("path", FIXTURE.toString(), "name", "x", "sub_path", "../..")))
+                .hasMessageContaining("저장소 밖");
+    }
+
+    @Test
+    void 없는_sub_path_면_막는다() {
+        assertThatThrownBy(() -> call("load_repository", Map.of("path", FIXTURE.toString(), "name", "x", "sub_path", "does/not/exist")))
+                .hasMessageContaining("subPath 폴더가 없음");
+    }
+
+    @Test
     void 파이썬_FastAPI_저장소도_같은_형식으로_분석한다() {
         Path app = Path.of("src/test/resources/fixtures/fastapi-app").toAbsolutePath();
         String loaded = call("load_repository", Map.of("path", app.toString()));

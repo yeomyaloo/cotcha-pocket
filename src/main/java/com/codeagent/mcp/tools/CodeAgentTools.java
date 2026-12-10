@@ -76,11 +76,13 @@ public class CodeAgentTools {
                 "분석할 저장소를 불러와 코드 그래프(진입점, 위험 지점, 호출 관계)를 만든다. "
                         + "언어는 파일 확장자로 판별한다: Java/Spring, Kotlin, Python(FastAPI·Flask·Django), Node.js(package.json 에 express·koa·fastify·NestJS·Next.js 등이 있으면 JS/TS 백엔드), Go(net/http·gin·echo·chi·gorilla·fiber), PHP(Laravel·Symfony·Slim·CodeIgniter·순수 스크립트), Ruby(Rails·Sinatra), C#(ASP.NET Core), 프론트엔드 JS/TS/Vue/HTML. "
                         + "path(이 컴퓨터의 폴더) 또는 git_url(공개 https 저장소, 얕은 클론) 중 하나를 준다. "
+                        + "모노레포에서 일부만 볼 때는 sub_path 로 하위 폴더를 준다(코드 그래프·파일 읽기는 그 하위트리만, 라이브러리 검사는 저장소 전체). "
                         + "같은 저장소를 다시 부르면 다시 파싱(Git 이면 최신 커밋으로 다시 클론)한다. 분석의 첫 단계.",
                 schema(props(
                         "path", string("분석할 폴더의 절대 경로"),
                         "git_url", string("공개 Git 저장소 https 주소 (github.com, gitlab.com, bitbucket.org)"),
                         "branch", string("git_url 의 브랜치. 생략하면 기본 브랜치"),
+                        "sub_path", string("모노레포에서 분석할 하위 폴더(저장소 루트 기준 상대경로, 예: services/api). 생략하면 저장소 전체"),
                         "name", string("저장소 id 로 쓸 이름. 생략하면 폴더·저장소 이름")), List.of()),
                 false, true, args -> {
             String path = args.optionalString("path").orElse(null);
@@ -89,9 +91,10 @@ public class CodeAgentTools {
                 throw new ToolException("path 와 git_url 중 하나만 줄 것");
             }
             String name = args.optionalString("name").orElse(null);
+            String subPath = args.optionalString("sub_path").orElse(null);
             LoadedRepository repo = gitUrl != null
-                    ? registry.loadGit(gitUrl, args.optionalString("branch").orElse(null), name)
-                    : registry.loadLocal(path, name);
+                    ? registry.loadGit(gitUrl, args.optionalString("branch").orElse(null), name, subPath)
+                    : registry.loadLocal(path, name, subPath);
             CodeGraph.Stats s = repo.graph().stats();
             int pairs = repo.graph().sinkPaths(12, 1000).size();
             int existing = findings.list(repo.id()).size();
@@ -302,7 +305,7 @@ public class CodeAgentTools {
                 true, false, args -> {
             int start = args.integer("start_line", 1, 1, Integer.MAX_VALUE);
             int end = args.integer("end_line", start + 199, start, Integer.MAX_VALUE);
-            return RepoFiles.read(repo(args).root(), args.string("path"), start, end);
+            return RepoFiles.read(repo(args).analyzedRoot(), args.string("path"), start, end);
         });
     }
 
@@ -317,7 +320,7 @@ public class CodeAgentTools {
                         List.of("repo", "pattern")),
                 true, false, args -> {
             LoadedRepository repo = repo(args);
-            return RepoFiles.grep(repo.root(), args.string("pattern"),
+            return RepoFiles.grep(repo.analyzedRoot(), args.string("pattern"),
                     args.optionalString("file_glob").orElse(defaultGlob(repo.graph().stats().languages())));
         });
     }
@@ -354,7 +357,7 @@ public class CodeAgentTools {
             for (Map<String, Object> e : args.objectList("evidence")) {
                 Args item = new Args(e);
                 String file = item.string("file");
-                RepoFiles.resolve(repo.root(), file); // 저장소 안 경로인지 확인
+                RepoFiles.resolve(repo.analyzedRoot(), file); // 저장소 안 경로인지 확인
                 evidence.add(new Evidence(file.replace('\\', '/'), item.integer("line", 1, 1, Integer.MAX_VALUE), item.string("note")));
             }
             if (evidence.isEmpty()) {
